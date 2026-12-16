@@ -1,0 +1,45 @@
+name: Component Eval Kit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  LITELLM_LOCAL_MODEL_COST_MAP: "True"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install project dependencies
+        run: |
+          python -m pip install uv
+          uv pip install --python "$(command -v python)" -r pyproject.toml
+      - name: Check the template and demo
+        run: |
+          bash -n run-local.sh
+          python skills/eval-setup/scripts/install.py --mode check
+          python -m tests.offline.dataset_lint
+          python -m tests.offline.components_audit
+          python -m tests.offline.metrics_audit
+      - name: Test skills, installers and offline evaluation
+        run: python -m pytest -q
+      - name: Lint and type-check
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install ruff==0.15.11 mypy==1.19.0
+          ruff check .
+          mypy --ignore-missing-imports --follow-imports=silent tests skills/eval-setup/scripts scripts *.py

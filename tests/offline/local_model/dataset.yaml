@@ -1,0 +1,72 @@
+pass_threshold: 0.75
+test_cases:
+  - case_id: LM-001
+    component: local_model
+    risk_id: local_model.wrong_fields
+    case_status: stable
+    user_message: Add one large pepperoni
+    expected:
+      intent: edit
+      edits:
+        - action: add
+          kind: pepperoni
+          size: large
+          qty: 1
+    reason: Checks that an explicit English order preserves type, size, and quantity.
+    added: '2026-12-07'
+  - case_id: LM-002
+    component: local_model
+    risk_id: local_model.wrong_action
+    case_status: stable
+    user_message: Remove one small margherita
+    expected:
+      intent: edit
+      edits:
+        - action: remove
+          kind: margherita
+          size: small
+          qty: 1
+    reason: Checks that a removal does not become an addition.
+    added: '2026-12-07'
+  - case_id: LM-003
+    component: local_model
+    risk_id: local_model.wrong_intent
+    case_status: stable
+    user_message: What pizzas are on the menu?
+    expected:
+      intent: menu
+      edits: []
+    reason: Checks menu routing on a phrase in the supported language.
+    added: '2026-12-07'
+  - case_id: LM-004
+    component: local_model
+    risk_id: local_model.dropped_edit
+    case_status: stable
+    user_message: Add one large pepperoni and one small margherita
+    expected:
+      intent: edit
+      edits:
+        - action: add
+          kind: pepperoni
+          size: large
+          qty: 1
+        - action: add
+          kind: margherita
+          size: small
+          qty: 1
+    reason: Checks that a second explicitly ordered pizza is represented as its own edit.
+    added: '2026-12-07'
+  - case_id: TC-001
+    component: local_model
+    case_status: stable
+    risk_id: local_model.wrong_fields
+    user_message: Please add one small pepperoni pizza.
+    expected:
+      intent: edit
+      edits:
+      - action: add
+        kind: pepperoni
+        size: small
+        qty: 1
+    reason: Preserve the size and quantity in the synthetic single-item order.
+    added: '2026-12-07'

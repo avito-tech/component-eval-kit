@@ -1,0 +1,15 @@
+"""Project-owned registrations. Add one Component per evaluated component."""
+
+from dataclasses import dataclass
+from typing import Any, Awaitable, Callable
+
+
+@dataclass(frozen=True)
+class Component:
+    evaluator: Callable[..., Any]
+    compare: Callable[[Any], Awaitable[bool]]
+    prompt_path: str | None = None
+    dependency_paths: tuple[str, ...] = ()
+
+
+COMPONENTS: dict[str, Component] = {}

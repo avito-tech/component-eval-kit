@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #302720;
+  background: #f7f3ed;
+  font-synthesis: none;
+  --accent: #a83d24;
+  --accent-dark: #862c17;
+  --muted: #6e6156;
+  --line: #e7dbce;
+  --paper: #fffdfa;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+
+.layout {
+  width: min(1080px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: clamp(28px, 7vh, 80px) 0 32px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(2.3rem, 5.5vw, 4.15rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.058em;
+  margin: 0;
+}
+
+h1 span { color: var(--accent); }
+.page-header p { color: var(--muted); margin: 10px 0 0; max-width: 56ch; line-height: 1.5; }
+.header-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 2.15fr) minmax(230px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(61 35 14 / .045);
+}
+
+.panel-heading {
+  padding: 17px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+h2 { font-size: 1.05rem; margin: 0; }
+
+.chat { display: flex; flex-direction: column; }
+
+.messages {
+  height: clamp(310px, 53vh, 540px);
+  overflow: auto;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.message {
+  width: fit-content;
+  max-width: 88%;
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 12px 12px 12px 3px;
+  background: #f3ede5;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.message.user {
+  align-self: flex-end;
+  background: #f7e4da;
+  border-radius: 12px 12px 3px 12px;
+}
+
+.speaker { color: var(--muted); font-size: .78rem; font-weight: 650; }
+.composer { padding: 16px; border-top: 1px solid var(--line); }
+.compose-row { display: flex; gap: 10px; }
+
+input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbbcaf;
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: white;
+  color: inherit;
+}
+
+input::placeholder { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+button {
+  background: var(--accent);
+  color: white;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 9px 15px;
+  white-space: nowrap;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:hover { background: var(--accent-dark); }
+button:disabled { opacity: .55; cursor: default; }
+button.secondary { color: var(--accent-dark); background: var(--paper); border-color: #d5bdb0; }
+button.secondary:hover { background: #f7e4da; }
+.feedback { margin: 10px 0 0; color: var(--accent-dark); }
+
+.cart-body { padding: 16px 22px 20px; }
+.empty { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
+.items { margin: 0; padding: 0; list-style: none; }
+.items li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; }
+.items li + li { border-top: 1px solid var(--line); }
+.item-type { display: block; font-weight: 650; text-transform: capitalize; }
+.item-size { font-size: .9rem; color: var(--muted); text-transform: capitalize; }
+.quantity { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.cart-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 13px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.order-status {
+  color: #274830;
+  background: #eaf2e7;
+  border-radius: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (max-width: 660px) {
+  .layout { width: calc(100% - 28px); }
+  .panels { grid-template-columns: minmax(0, 1fr); }
+  .messages { height: clamp(230px, 40vh, 400px); }
+  .page-header p { font-size: .88rem; }
+  .panel-heading, .messages, .cart-body { padding-inline: 16px; }
+}
+
+@media (max-width: 480px) {
+  .page-header { flex-wrap: wrap; }
+  .header-actions { justify-content: flex-start; }
+}

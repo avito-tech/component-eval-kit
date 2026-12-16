@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pizza counter</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/client.js" defer></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="page-header">
+      <div>
+        <h1>Pizza counter<span>.</span></h1>
+        <p>Order up to three pizzas in English. Choose Margherita or Pepperoni, in small or large. Review your cart and confirm when you’re ready.</p>
+      </div>
+      <div class="header-actions">
+        <button id="new-chat" class="secondary" type="button" disabled>New chat</button>
+      </div>
+    </header>
+
+    <div class="panels">
+      <section class="panel chat" aria-labelledby="chat-title">
+        <header class="panel-heading"><h2 id="chat-title">Chat</h2></header>
+        <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite" tabindex="0"></div>
+        <form id="composer" class="composer" novalidate>
+          <label class="visually-hidden" for="message">Message</label>
+          <div class="compose-row">
+            <input id="message" name="message" type="text" maxlength="800" autocomplete="off"
+                   placeholder="Type your order or a change…" required>
+            <button type="submit" id="send" disabled>Send</button>
+          </div>
+          <p id="message-error" class="feedback" role="status" hidden>Please enter a message.</p>
+          <p id="feedback" class="feedback" role="status" hidden></p>
+        </form>
+      </section>
+
+      <aside class="panel cart" aria-labelledby="cart-title">
+        <header class="panel-heading"><h2 id="cart-title">Your cart</h2></header>
+        <div class="cart-body">
+          <p id="empty-cart" class="empty">Your cart is empty.</p>
+          <ul id="items" class="items" aria-label="Cart items"></ul>
+          <div class="cart-total"><span>Pizzas</span><strong id="total" aria-live="polite">0 / 3</strong></div>
+          <p id="order-status" class="order-status" role="status" hidden></p>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

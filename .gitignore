@@ -1,0 +1,32 @@
+__pycache__/
+*.sqlite3
+*.sqlite3-*
+.runtime/
+
+# offline eval
+tests/offline/results/
+*_eval_report.json
+*_eval_report.html
+run_all_report.html
+eval_run_diagnostics.jsonl
+tests/offline/results/run.json
+tests/offline/results/compare.json
+tests/offline/results/pr_plan.json
+tests/offline/results/pr_plan.md
+tests/offline/results/pr_summary.md
+tests/offline/*/reports/iter_*
+/tmp/populate_*
+
+# Local configuration and Python tools
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
