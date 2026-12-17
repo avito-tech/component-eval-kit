@@ -1,7 +1,7 @@
 ---
 name: eval-map-components
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 description: >-
   Create, update, or audit COMPONENTS.md, the architecture map for an agent service.
   Discover the framework and project layout, document agents, plugins, callbacks,

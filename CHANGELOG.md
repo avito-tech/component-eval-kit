@@ -4,6 +4,16 @@ All notable changes to Component Eval Kit will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+### Added
+
+- A README animation showing how the six Agent Skills work together.
+
+### Changed
+
+- Replaced the Pizza Counter animation with a diagram of the failing test.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
@@ -42,6 +52,7 @@ Initial public release.
 - Pizza Counter, a sample chatbot with a local LLM and five synthetic test cases.
 - Project-level skill installation and template synchronization.
 
-[Unreleased]: https://github.com/avito-tech/component-eval-kit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/avito-tech/component-eval-kit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/avito-tech/component-eval-kit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/avito-tech/component-eval-kit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/avito-tech/component-eval-kit/releases/tag/v0.1.0
