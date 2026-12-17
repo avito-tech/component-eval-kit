@@ -106,8 +106,9 @@ the same case. Estimating the effect over a dataset requires more cases.
 All five demo cases are `stable`. To compare both prompts on the full
 regression suite, replace `--case-id LM-004` with `--case-status stable`.
 The [PR summary](../tests/offline/pr_summary.py) needs paired results for
-every stable case. A single failure can block a PR even when the overall
-pass rate meets the demo threshold of 75%.
+every stable case. Four passes out of five clear the 75% threshold. If the
+new prompt drops a pizza that the baseline kept, review the warning. The
+summary can still pass unless the paired bootstrap shows a significant drop.
 
 To add a new example, give [`eval-curate-dataset`](../skills/eval-curate-dataset/SKILL.md)
 a new synthetic dialogue and use `--mode=extend`. The

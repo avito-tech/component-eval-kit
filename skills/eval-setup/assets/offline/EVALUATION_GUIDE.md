@@ -312,8 +312,26 @@ An unrecognized bootstrap verdict requires review. Regenerate the comparison
 with the current kit before using the result for a PR.
 
 A candidate-only comparison can help debug a prompt. An automated PR pass
-requires paired results for **all** stable cases. A failed stable case can
-block the PR even when the component's overall pass rate meets its threshold.
+requires paired results for **all** stable cases. The new prompt must meet
+the dataset's `pass_threshold` on those cases alone. Set it to a YAML number
+between 0 and 1 inclusive. Omitting it defaults to 1.0. The dataset linter
+rejects booleans, quoted strings and out-of-range values.
+
+The summary computes each change from `old_passed` and `new_passed` and
+runs a paired bootstrap on stable pairs with 10,000 resamples. The
+`compare --n-bootstrap` option controls the comparison report only.
+The PR check uses its own 95% interval, so adding candidates leaves both
+quality checks unchanged. An interval entirely below zero fails the PR
+even above the threshold. If the interval touches zero, the drop is
+inconclusive. A single pair gives `INSUFFICIENT DATA` for the interval,
+and the pass threshold still applies.
+
+Review individual regressions in the CLI warning and the report, including
+when the verdict is `pass`. For example, with 100 stable cases, eight fixes
+and one new failure can raise the pass rate from 89% to 96%. At a 75%
+threshold, that comparison can pass with a warning for the new failure.
+Missing stable pairs require review. If the run report and the comparison
+disagree on a stable case's new result, the summary returns `invalid`.
 
 `compare` evaluates prompt versions. If only a registered dependency changed,
 `pr_plan` includes the affected component. Use the planned `run` command to

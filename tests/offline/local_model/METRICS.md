@@ -116,5 +116,7 @@ and `old_qty` would require additional expectations and checks.
    For a filtered run the [evaluator](../shared/eval_component_base.py)
    applies the same threshold to the selected cases.
 3. **PR comparison.** The [PR summary](../pr_summary.py) requires a valid
-   pair for every stable case to issue a pass. A single failed stable case
-   can therefore fail a comparison even when the run meets its threshold.
+   pair for every stable case. The new prompt must pass at least 75% of
+   stable cases. A statistically significant drop on those cases also
+   blocks the PR. Review any individual regressions listed in the summary,
+   even when the comparison passes.

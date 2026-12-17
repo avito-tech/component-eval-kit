@@ -22,7 +22,7 @@ something other than `pass`. Inspect the reasons before proceeding.
 | Verdict | Action |
 |---|---|
 | `invalid` | Resolve invalid or inconsistent evidence and rerun |
-| `fail` | Review stable failures, regressions and any unclassified failures |
+| `fail` | Check the stable pass rate and the paired bootstrap verdict |
 | `review_required` | Review gaps, especially missing stable pairs, and rerun as needed |
 | `pass` | Check the task goal and trade-offs, then prepare the agreed artifacts |
 
@@ -31,10 +31,11 @@ Repeat Step 3 if the baseline, affected components or case coverage changed.
 Review gaps for other components separately before merging. Changes to
 component code, shared eval modules or configuration require a fresh comparison.
 
-A component can clear its aggregate pass threshold and still have a
-blocking stable failure. For example, four passes in five cases exceed
-Pizza Counter's threshold of 0.75. A failed stable case in the comparison
-still blocks a passing PR summary.
+Check the new prompt's pass rate over all stable pairs against the dataset
+threshold. Four passes out of five clear Pizza Counter's threshold of 0.75.
+A significant bootstrap drop on stable pairs still blocks the PR. If the
+summary passes with a warning, review each regression and record the
+trade-offs before finalizing.
 
 Once checks pass, review the content for sharing and confirm that replacing
 any existing final report is intended. Copy only the agreed artifacts.

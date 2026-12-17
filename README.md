@@ -19,6 +19,8 @@ the evaluation suite in your own repository.
 
 ## Will the agent keep both pizzas?
 
+![A component test catches the missing margherita.](docs/assets/pizza-counter.gif)
+
 A customer sends this message to Pizza Counter, the demo chatbot.
 
 > Add one large pepperoni and one small margherita
@@ -83,13 +85,8 @@ monitoring to spot failures your dataset missed.
    Run those checks after a code change. For a prompt edit, compare the
    old and new prompts on the same cases.
 5. **Review the results.** The [PR summary](tests/offline/pr_summary.py)
-   flags failed cases, missing comparisons and invalid runs. Use the
-   failed metrics to guide the next edit.
-
-For example, four passes out of five would clear the demo's 75% threshold.
-If the fifth case is a reviewed order that now drops a pizza, the PR summary
-still returns `fail`. A failing `candidate` appears separately and cannot
-block a change on its own.
+   flags regressions, missing comparisons and invalid runs. Only `stable`
+   cases affect the quality checks.
 
 ## Quick start
 

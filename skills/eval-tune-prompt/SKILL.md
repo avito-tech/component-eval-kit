@@ -1,7 +1,7 @@
 ---
 name: eval-tune-prompt
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 description: >-
   Tune an agent prompt against an existing offline eval. Optionally read a
   Jira issue, compare two prompt versions with paired bootstrap confidence
@@ -424,8 +424,9 @@ user before making changes.
 
 Offer finalization for the latest iteration only. Require valid, current
 standalone and paired results. Rerun stale or invalid checks, and cover
-the full stable set for a PR decision. Do not recommend finalization with
-failed stable cases, unresolved issue examples or a significant regression.
+the full stable set for a PR decision. Review individual regressions, even
+on a passing summary. Do not recommend finalization with unresolved issue
+examples, a stable rate below the threshold or a significant regression.
 An inconclusive interval can be acceptable when the target improves,
 trade-offs are understood and the PR checks pass. Avoid claiming a proven
 improvement from an inconclusive interval.

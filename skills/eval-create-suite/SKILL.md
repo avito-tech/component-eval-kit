@@ -1,7 +1,7 @@
 ---
 name: eval-create-suite
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 description: >-
   Create an offline eval for one agent component in a Google ADK, LangGraph,
   LlamaIndex, AutoGen, or custom project. Build a dataset, metrics, an evaluator,

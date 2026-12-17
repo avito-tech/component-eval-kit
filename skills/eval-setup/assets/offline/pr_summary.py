@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from tests.offline.pr_plan import build_pr_plan
-from tests.offline.shared.bootstrap import CI_VERDICTS, REGRESSION
+from tests.offline.shared.bootstrap import CI_VERDICTS, INSUFFICIENT_DATA, REGRESSION, bootstrap_ci, verdict
 from tests.offline.shared.case_schema import ALLOWED_CASE_STATUSES
 from tests.offline.shared.constants import RESULTS_DIR
-from tests.offline.shared.dataset_utils import load_dataset
+from tests.offline.shared.dataset_utils import dataset_pass_threshold, read_dataset
 from tests.offline.shared.run_artifact import dependency_hashes, file_sha256, safe_git_sha
 
 DEFAULT_RUN_PATH = RESULTS_DIR / "run.json"
@@ -37,6 +37,18 @@ class PrSummary:
     invalid_reasons: tuple[Mapping[str, Any], ...]
     compare_ref: str | None
     other_gaps: tuple[str, ...] = ()
+    stable_passed: int = 0
+    stable_paired: int = 0
+    pass_threshold: float | None = 1.0
+    stable_bootstrap: str | None = None
+
+    @property
+    def regression_warning(self) -> str | None:
+        count = sum(row.get("case_status") == "stable" for row in self.regressions)
+        if count and self.verdict == "pass":
+            cases = "case" if count == 1 else "cases"
+            return f"Warning: {count} stable {cases} changed from pass to fail. Review before merging."
+        return None
 
 
 def build_pr_summary(
@@ -46,29 +58,60 @@ def build_pr_summary(
     compare: Mapping[str, Any],
     pr_plan: Mapping[str, Any] | None = None,
 ) -> PrSummary:
-    raw_deltas = tuple(compare.get("case_deltas") or ())
-    report_path = _optional_path((run.get("artifacts") or {}).get("json_report"))
-    cases_by_id = _cases_by_id(_optional_path(run.get("dataset_path")))
-    case_deltas = tuple(
-        {**row, "case_status": _case_status(row, cases_by_id.get(row.get("case_id"), {}))}
-        for row in raw_deltas
-    )
+    dataset_path = _optional_path(run.get("dataset_path"))
+    dataset = read_dataset(dataset_path) if dataset_path and dataset_path.is_file() else {}
+    cases_by_id = {case["case_id"]: case for case in dataset.get("test_cases", [])}
+    case_deltas = []
+    for row in compare.get("case_deltas") or ():
+        case = cases_by_id.get(row.get("case_id"), {})
+        result = {**row, "case_status": _case_status(row, case)}
+        if _valid_pair(row):
+            result["delta"] = int(row["new_passed"]) - int(row["old_passed"])
+        case_deltas.append(result)
     regressions = tuple(delta for delta in case_deltas if delta.get("delta") == -1)
     improvements = tuple(delta for delta in case_deltas if delta.get("delta") == 1)
+    report_path = _optional_path((run.get("artifacts") or {}).get("json_report"))
+    report_cases = _run_report_cases(report_path, cases_by_id)
     failed_cases = _merge_failed_cases(
         tuple(delta for delta in case_deltas if delta.get("new_passed") is False),
-        _failed_cases_from_run_report(report_path, cases_by_id),
+        tuple(row for row in report_cases if not row["new_passed"] or row["failed_metrics"]),
     )
     evidence_gaps, conflicts = _comparison_evidence(component, run, compare, case_deltas)
+    try:
+        pass_threshold = dataset_pass_threshold(dataset)
+    except ValueError as exc:
+        pass_threshold = None
+        conflicts.append(str(exc))
     stable_ids = {case_id for case_id, case in cases_by_id.items() if case.get("case_status") == "stable"}
-    paired_stable_ids = {
-        row.get("case_id") for row in case_deltas
+    stable_pairs = {
+        row["case_id"]: row for row in case_deltas
         if row.get("case_id") in stable_ids and _valid_pair(row)
     }
-    if not paired_stable_ids:
+    for failure in failed_cases:
+        if failure.get("case_status") == "candidate":
+            continue
+        case_id = failure["case_id"]
+        if case_id not in stable_pairs:
+            evidence_gaps.append(f"Cannot verify failed case against a stable pair: {case_id}")
+    for report_case in report_cases:
+        case_id = report_case["case_id"]
+        if case_id not in stable_pairs:
+            continue
+        if report_case["new_passed"] and report_case["failed_metrics"]:
+            conflicts.append(f"Run status and failed metrics disagree for {case_id}")
+        elif stable_pairs[case_id]["new_passed"] != report_case["new_passed"]:
+            conflicts.append(f"Run and comparison disagree on the new result for {case_id}")
+    stable_passed = sum(1 for row in stable_pairs.values() if row["new_passed"])
+    missing_stable = stable_ids - stable_pairs.keys()
+    below_threshold = False
+    stable_bootstrap = None
+    if not stable_pairs:
         evidence_gaps.append("No paired stable cases")
-    elif stable_ids - paired_stable_ids:
-        evidence_gaps.append(f"Missing stable pairs: {', '.join(sorted(stable_ids - paired_stable_ids))}")
+    elif missing_stable:
+        evidence_gaps.append(f"Missing stable pairs: {', '.join(sorted(missing_stable))}")
+    else:
+        below_threshold = pass_threshold is not None and stable_passed / len(stable_pairs) < pass_threshold
+        stable_bootstrap = _stable_bootstrap([row["delta"] for row in stable_pairs.values()])
     if pr_plan is not None:
         plan_ref = pr_plan.get("ref")
         if not plan_ref or plan_ref != run.get("baseline_ref"):
@@ -101,17 +144,19 @@ def build_pr_summary(
         run_valid=run_valid,
         verdict=_summary_verdict(
             run_valid=run_valid,
-            regressions=regressions,
-            failed_cases=failed_cases,
+            below_threshold=below_threshold,
+            stable_bootstrap=stable_bootstrap,
             gaps=gaps,
-            compare=compare,
-            case_deltas=case_deltas,
         ),
         regressions=regressions,
         improvements=improvements,
         failed_cases=failed_cases,
         gaps=gaps,
         other_gaps=other_gaps,
+        stable_passed=stable_passed,
+        stable_paired=len(stable_pairs),
+        pass_threshold=pass_threshold,
+        stable_bootstrap=stable_bootstrap,
         invalid_reasons=invalid_reasons,
         compare_ref=_optional_str(compare.get("ref")),
     )
@@ -197,6 +242,7 @@ def write_pr_summary(summary: PrSummary, *, path: Path = DEFAULT_MD_PATH) -> Pat
 
 
 def format_pr_summary_markdown(summary: PrSummary) -> str:
+    threshold = f"{summary.pass_threshold:g}" if summary.pass_threshold is not None else "invalid"
     lines = [
         "# Offline eval PR summary",
         "",
@@ -207,10 +253,13 @@ def format_pr_summary_markdown(summary: PrSummary) -> str:
         f"- Run valid: `{str(summary.run_valid).lower()}`",
         f"- Run ID: `{summary.run_id or 'unknown'}`",
         f"- Compare ref: `{summary.compare_ref or 'unknown'}`",
-        "",
-        "## Regressions",
-        "",
+        f"- Stable cases passed: {summary.stable_passed}/{summary.stable_paired} paired "
+        f"(pass_threshold = {threshold})",
+        f"- Stable bootstrap: `{summary.stable_bootstrap or 'unavailable'}`",
     ]
+    if summary.regression_warning:
+        lines.extend(["", f"> {summary.regression_warning}"])
+    lines.extend(["", "## Regressions", ""])
     lines.extend(_case_table(summary.regressions))
     lines.extend(["", "## Improvements", ""])
     lines.extend(_case_table(summary.improvements))
@@ -298,33 +347,36 @@ def main(argv: Sequence[str] | None = None) -> int:
     path = write_pr_summary(summary, path=args.md_path)
     print(f"PR summary: {path}")
     print(f"Verdict: {summary.verdict}")
+    if summary.regression_warning:
+        print(summary.regression_warning)
     return 0 if summary.verdict == "pass" else 1
+
+
+def _stable_bootstrap(deltas: Sequence[float]) -> str:
+    # The comparison may include candidates or use a custom resample count.
+    if len(deltas) < 2:
+        return INSUFFICIENT_DATA
+    _, lower, upper = bootstrap_ci(deltas, n_bootstrap=10_000)
+    return verdict(lower, upper)
 
 
 def _summary_verdict(
     *,
     run_valid: bool,
-    regressions: Sequence[Mapping[str, Any]],
-    failed_cases: Sequence[Mapping[str, Any]],
+    below_threshold: bool,
+    stable_bootstrap: str | None,
     gaps: Sequence[str],
-    compare: Mapping[str, Any],
-    case_deltas: Sequence[Mapping[str, Any]],
 ) -> str:
     if not run_valid:
         return "invalid"
-    if any(row.get("case_status") != "candidate" for row in (*regressions, *failed_cases)):
-        return "fail"
-    # The saved confidence interval describes the entire comparison selection.
-    has_candidates = any(row.get("case_status") == "candidate" for row in case_deltas)
-    ci_verdict = (compare.get("binary_ci") or {}).get("verdict")
-    if not has_candidates and ci_verdict == REGRESSION:
+    if below_threshold or stable_bootstrap == REGRESSION:
         return "fail"
     if gaps:
         return "review_required"
     return "pass"
 
 
-def _failed_cases_from_run_report(
+def _run_report_cases(
     report_path: Path | None,
     cases_by_id: Mapping[str, Mapping[str, Any]],
 ) -> tuple[Mapping[str, Any], ...]:
@@ -335,31 +387,33 @@ def _failed_cases_from_run_report(
     if not isinstance(report, list):
         return ()
 
-    failed_cases: list[Mapping[str, Any]] = []
+    results: list[Mapping[str, Any]] = []
     for row in report:
         if not isinstance(row, Mapping):
             continue
         case_id = _optional_str(row.get("test_case_id") or row.get("case_id"))
         if not case_id:
             continue
-        failed_metrics = sorted(
-            str(field)
-            for field, value in row.items()
-            if field.endswith("_passed") and value is False
-        )
-        if failed_metrics or row.get("passed") is False:
-            case = cases_by_id.get(case_id, {})
-            failed_cases.append(
-                {
-                    "case_id": case_id,
-                    "case_status": _case_status(row, case),
-                    "risk_id": case.get("risk_id"),
-                    "delta": 0,
-                    "new_passed": False,
-                    "failed_metrics": failed_metrics,
-                }
-            )
-    return tuple(failed_cases)
+        metrics = {
+            key: value for key, value in row.items()
+            if key.endswith("_passed") and isinstance(value, bool)
+        }
+        failed_metrics = sorted(key for key, passed in metrics.items() if not passed)
+        passed = row.get("passed")
+        if not isinstance(passed, bool):
+            if not metrics:
+                continue
+            passed = not failed_metrics
+        case = cases_by_id.get(case_id, {})
+        results.append({
+            "case_id": case_id,
+            "case_status": _case_status(row, case),
+            "risk_id": case.get("risk_id"),
+            "delta": 0,
+            "new_passed": passed,
+            "failed_metrics": failed_metrics,
+        })
+    return tuple(results)
 
 
 def _merge_failed_cases(
@@ -383,13 +437,6 @@ def _merge_failed_cases(
         }
         existing["failed_metrics"] = sorted(failed_metrics)
     return tuple(merged.values())
-
-
-def _cases_by_id(dataset_path: Path | None) -> dict[str, Mapping[str, Any]]:
-    if dataset_path is None or not dataset_path.is_file():
-        return {}
-    dataset, _ = load_dataset(dataset_path)
-    return {case["case_id"]: case for case in dataset.get("test_cases", [])}
 
 
 def _case_status(row: Mapping[str, Any], dataset_case: Mapping[str, Any]) -> str | None:
@@ -449,10 +496,9 @@ def _merge_recommendation(summary: PrSummary) -> str:
     if summary.verdict == "invalid":
         return "Do not merge based on this run: rerun offline eval and fix invalid reasons first."
     if summary.verdict == "fail":
-        blocking_regression = any(row.get("case_status") != "candidate" for row in summary.regressions)
-        if summary.failed_cases and not blocking_regression:
-            return "Do not merge before reviewing the failed cases."
-        return "Do not merge before reviewing regressions."
+        if summary.stable_bootstrap == REGRESSION:
+            return "Do not merge. The paired bootstrap shows a significant drop on stable cases."
+        return "Do not merge. The stable pass rate is below the dataset threshold."
     return "Review coverage gaps before merge."
 
 
