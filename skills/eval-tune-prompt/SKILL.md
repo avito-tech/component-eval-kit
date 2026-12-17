@@ -1,7 +1,7 @@
 ---
 name: eval-tune-prompt
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 description: >-
   Tune an agent prompt against an existing offline eval. Optionally read a
   Jira issue, compare two prompt versions with paired bootstrap confidence

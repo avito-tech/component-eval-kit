@@ -1,7 +1,7 @@
 ---
 name: eval-document-metrics
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 description: >-
   Create, update or audit the METRICS.md file for one component. Use this skill
   when component risks, metric implementations, thresholds or dataset coverage

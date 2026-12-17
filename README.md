@@ -4,22 +4,11 @@ Component Eval Kit helps you test one component of an LLM agent at a time.
 Turn a bug into a regression test and check a fix before you run the full
 conversation end to end.
 
-The kit uses **offline evaluation**. You run a component on a predefined
-dataset outside live user traffic and compare its outputs with expected
-results. You can use local models or external LLM APIs.
+![How Component Eval Kit works](docs/assets/pipeline.gif)
 
-Use the Python runners to compare prompt revisions on the same inputs,
-identify regressions, and measure changes in quality before merging a pull
-request.
-
-Six [Agent Skills](#agent-skills) help your coding agent build and maintain
-the evaluation suite in your own repository.
-
-[See an example](#will-the-agent-keep-both-pizzas) · [How component evaluation works](#the-evaluation-workflow) · [Run the demo](#quick-start) · [Use it in your project](#use-it-in-your-project)
+[See an example](#will-the-agent-keep-both-pizzas) · [How it works](#the-evaluation-workflow) · [Run the demo](#quick-start) · [Use it in your project](#use-it-in-your-project)
 
 ## Will the agent keep both pizzas?
-
-![A component test catches the missing margherita.](docs/assets/pizza-counter.gif)
 
 A customer sends this message to Pizza Counter, the demo chatbot.
 
@@ -27,6 +16,8 @@ A customer sends this message to Pizza Counter, the demo chatbot.
 
 Suppose only the pepperoni appears in the cart. Did the model miss the
 second pizza, or did the application lose it while updating the cart?
+
+![In this example, the model returns only the pepperoni. The margherita is already missing before the cart update.](docs/assets/pizza-counter.png)
 
 The [component map](COMPONENTS.md) shows where to test. The model turns the
 message into a list of cart edits. The [`local_model` eval](tests/offline/local_model/runner.py)
@@ -70,6 +61,10 @@ and end-to-end tests to check how components work together, and production
 monitoring to spot failures your dataset missed.
 
 ## The evaluation workflow
+
+In **offline evaluation**, you run a component on a fixed dataset outside
+live user traffic and compare its outputs with expected results. You can
+use a local model or an external LLM API.
 
 1. **Map the decision.** Trace the input and output of one component.
    Record what can go wrong in `COMPONENTS.md`.
@@ -159,9 +154,10 @@ examples you need.
 ## Use it in your project
 
 Start with one component and a failure you want to prevent. You can skip the
-Pizza Counter download. The [skills](skills/) work with coding agents that
-can read local files and run commands. Once the evaluator is in place, you
-can run it directly from Python.
+Pizza Counter download. The six [Agent Skills](#agent-skills) help your
+coding agent build and maintain the evaluation suite in your repository.
+The agent must be able to read local files and run commands. Once the
+evaluator is in place, you can run it directly from Python.
 
 ### Read the skills directly
 
