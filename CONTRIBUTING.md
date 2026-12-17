@@ -36,7 +36,7 @@ model calls. To repeat the static checks locally, install the development
 tools in your virtual environment.
 
 ```sh
-python -m pip install ruff==0.15.11 mypy==1.19.0
+python -m pip install ruff==0.15.11 mypy==1.19.0 types-PyYAML==6.0.12.20250915
 ruff check .
 mypy --ignore-missing-imports --follow-imports=silent tests skills/eval-setup/scripts scripts *.py
 ```

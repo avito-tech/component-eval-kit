@@ -33,6 +33,7 @@ from typing import Any, Callable
 import yaml
 
 from tests.offline.shared.case_schema import get_case_id
+from tests.offline.shared.dataset_utils import dataset_pass_threshold
 from tests.offline.shared.html_report_data import dump_report_data
 
 
@@ -108,7 +109,7 @@ def render_report(
     metric_descriptions = metric_descriptions or {}
     eval_cases = json.loads(eval_json_path.read_text())
     dataset = yaml.safe_load(dataset_path.read_text())
-    pass_threshold = float(dataset.get("pass_threshold", 1.0))
+    pass_threshold = dataset_pass_threshold(dataset)
     by_id = {get_case_id(c): c for c in dataset.get("test_cases", [])}
 
     enriched: list[dict] = []

@@ -14,6 +14,7 @@ from typing import Any, Literal, Mapping, Sequence
 import yaml
 
 from tests.offline.shared.case_schema import CaseSchemaError, load_case
+from tests.offline.shared.dataset_utils import dataset_pass_threshold
 from tests.offline.shared.risk_index import RiskRecord, build_risk_index
 
 Severity = Literal["error", "warning"]
@@ -86,6 +87,21 @@ def lint_dataset(
                 message="dataset must define test_cases as a list",
             )
         ]
+
+    try:
+        dataset_pass_threshold(raw_dataset)
+    except ValueError as exc:
+        findings.append(
+            LintFinding(
+                severity="error",
+                component=component,
+                dataset_path=dataset_path,
+                case_id=None,
+                field="pass_threshold",
+                code="invalid_pass_threshold",
+                message=str(exc),
+            )
+        )
 
     seen_case_ids: dict[str, int] = {}
     for index, raw_case in enumerate(raw_cases):

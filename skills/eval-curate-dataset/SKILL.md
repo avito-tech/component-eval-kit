@@ -1,7 +1,7 @@
 ---
 name: eval-curate-dataset
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 description: >-
   Build or refresh an offline eval dataset from a local dialogue file or Opik
   traces. Filter inputs, review expected results, add or rotate candidates,

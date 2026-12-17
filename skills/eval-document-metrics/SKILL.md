@@ -1,7 +1,7 @@
 ---
 name: eval-document-metrics
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 description: >-
   Create, update or audit the METRICS.md file for one component. Use this skill
   when component risks, metric implementations, thresholds or dataset coverage
@@ -124,8 +124,9 @@ the checks that must pass, any optional metrics and error handling. Follow
 imports to the code that computes `passed` and applies the run threshold.
 
 Keep the per-case result, the aggregate pass rate and the PR verdict
-separate. A component run can meet its pass-rate threshold while a failed
-stable case still blocks the PR comparison.
+separate. The PR summary applies the dataset threshold to stable cases only.
+A significant paired bootstrap drop on stable cases also blocks the PR.
+Individual regressions appear as warnings when the comparison passes.
 
 ### 1.4. Dataset
 

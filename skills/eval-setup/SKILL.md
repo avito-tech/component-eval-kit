@@ -1,7 +1,7 @@
 ---
 name: eval-setup
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 description: >-
   Install or update shared offline evaluation tools, runners, audits, tests, and guides
   for a Python agent project. Use the bundled template by default or an explicit

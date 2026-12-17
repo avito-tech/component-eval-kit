@@ -4,6 +4,7 @@ import pytest
 import yaml
 
 from tests.offline.dataset_lint import has_errors, lint_dataset, lint_datasets, main
+from tests.offline.shared.dataset_utils import load_dataset
 
 
 def _valid_case(**overrides):
@@ -19,13 +20,13 @@ def _valid_case(**overrides):
     return case
 
 
-def _write_dataset(tmp_path: Path, component: str, cases: list[dict]) -> Path:
+def _write_dataset(tmp_path: Path, component: str, cases: list[dict], *, threshold=0.8) -> Path:
     dataset_dir = tmp_path / component
     dataset_dir.mkdir(exist_ok=True)
     dataset_path = dataset_dir / "dataset.yaml"
     dataset_path.write_text(
         yaml.safe_dump(
-            {"pass_threshold": 0.8, "test_cases": cases},
+            {"pass_threshold": threshold, "test_cases": cases},
             allow_unicode=True,
             sort_keys=False,
         )
@@ -239,3 +240,18 @@ def test_main_returns_zero_for_valid_dataset(tmp_path, capsys):
 
     assert exit_code == 0
     assert out.strip() == "dataset lint: OK"
+
+
+@pytest.mark.parametrize("threshold", [False, True, None, "invalid", "0.75", -0.1, 1.1, float("nan")])
+def test_dataset_rejects_invalid_pass_threshold(tmp_path, threshold):
+    path = _write_dataset(tmp_path, "clarifier", [_valid_case()], threshold=threshold)
+    assert "invalid_pass_threshold" in _codes(path)
+    with pytest.raises(ValueError, match="pass_threshold"):
+        load_dataset(path)
+
+
+@pytest.mark.parametrize("threshold", [0, 0.75, 1])
+def test_dataset_accepts_numeric_pass_threshold(tmp_path, threshold):
+    path = _write_dataset(tmp_path, "clarifier", [_valid_case()], threshold=threshold)
+    assert not has_errors(lint_dataset(path))
+    assert load_dataset(path)[1] == threshold
